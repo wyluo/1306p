@@ -134,7 +134,223 @@ static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_50p7k_mode0 = {
     },
 };
 
+// Coef set 1 (TT mode, TT+FB). Placeholder only: once the aud_section in flash is valid,
+// appmode1 written by the tuning tool replaces it.
+static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_50p7k_mode1 = {
+    .anc_cfg_ff_l = {
+        .total_gain = 512*2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FF_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+        // .iir_coef[2].coef_b={133132833, -265460650, 132663529},//3k
+        // .iir_coef[2].coef_a={134217728, -265460650, 131578634},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_fb_l = {
+        .total_gain = 512/2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FB_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+        // .iir_coef[2].coef_b={133853574, -267512069, 133696049},//1k
+        // .iir_coef[2].coef_a={134217728, -267512069, 133331895},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_tt_l = {
+        .total_gain = 512/2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FF_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+        // .iir_coef[2].coef_b={130003803,    -257605108,    128180940}, //4k test code
+        // .iir_coef[2].coef_a={134217728,    -257605108,    123967016},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_mc_l = {
+        .total_gain = 512/2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FB_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+        // .iir_coef[2].coef_b={131723630,    -260565855,    130644731},  //7K
+        // .iir_coef[2].coef_a={134217728,    -260565855,    128150634},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+};
+
 static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_48k_mode0 = {
+    .anc_cfg_ff_l = {
+        .total_gain = 512*2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FF_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+/*
+        .fir_bypass_flag=1,
+        .fir_len = AUD_COEF_LEN,
+        .fir_coef =
+        {
+            32767,
+        },
+ */
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_fb_l = {
+        .total_gain = 512/2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FB_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+/*
+        .fir_bypass_flag=1,
+        .fir_len = AUD_COEF_LEN,
+        .fir_coef =
+        {
+            32767,
+        },
+ */
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_mc_l = {
+        .total_gain = 512*2,
+        .iir_bypass_flag=0,
+        .iir_counter=5,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+};
+
+// Coef set 1 (TT mode, TT+FB). Placeholder only: once the aud_section in flash is valid,
+// appmode1 written by the tuning tool replaces it.
+static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_48k_mode1 = {
     .anc_cfg_ff_l = {
         .total_gain = 512*2,
         .iir_bypass_flag=0,
@@ -328,27 +544,121 @@ static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_44p1k_mode0 = {
         .adc_gain_offset=(0)*4,
     },
 };
+
+// Coef set 1 (TT mode, TT+FB). Placeholder only: once the aud_section in flash is valid,
+// appmode1 written by the tuning tool replaces it.
+static const struct_anc_cfg POSSIBLY_UNUSED AncFirCoef_44p1k_mode1 = {
+    .anc_cfg_ff_l = {
+        .total_gain =512*2,
+
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FF_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+/*
+        .fir_bypass_flag=1,
+        .fir_len = AUD_COEF_LEN,
+        .fir_coef =
+        {
+            32767,
+        },
+ */
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_fb_l = {
+        .total_gain = 512/2,
+        .iir_bypass_flag=0,
+        .iir_counter=IIR_COUNTER_FB_L,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+/*
+        .fir_bypass_flag=1,
+        .fir_len = AUD_COEF_LEN,
+        .fir_coef =
+        {
+            32767,
+        },
+ */
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+    .anc_cfg_mc_l = {
+        .total_gain = 512,
+        .iir_bypass_flag=0,
+        .iir_counter=5,
+
+        .iir_coef[0].coef_b={0x8000000,0,0},
+        .iir_coef[0].coef_a={0x8000000,0,0},
+
+        .iir_coef[1].coef_b={0x8000000,0,0},
+        .iir_coef[1].coef_a={0x8000000,0,0},
+
+        .iir_coef[2].coef_b={0x8000000,0,0},
+        .iir_coef[2].coef_a={0x8000000,0,0},
+
+        .iir_coef[3].coef_b={0x8000000,0,0},
+        .iir_coef[3].coef_a={0x8000000,0,0},
+
+        .iir_coef[4].coef_b={0x8000000,0,0},
+        .iir_coef[4].coef_a={0x8000000,0,0},
+
+        .iir_coef[5].coef_b={0x8000000,0,0},
+        .iir_coef[5].coef_a={0x8000000,0,0},
+
+        .dac_gain_offset=0,
+        .adc_gain_offset=(0)*4,
+    },
+};
 #endif //#if !defined(BESUI_TWS_EN) && !defined(BESUI_STEREO_EN)
 
 const struct_anc_cfg * anc_coef_list_50p7k[ANC_COEF_LIST_NUM] = {
     &AncFirCoef_50p7k_mode0,
-#if defined(BESUI_TWS_EN) || defined(BESUI_STEREO_EN)
     &AncFirCoef_50p7k_mode1,
-#endif
 };
 
 const struct_anc_cfg * anc_coef_list_48k[ANC_COEF_LIST_NUM] = {
     &AncFirCoef_48k_mode0,
-#if defined(BESUI_TWS_EN) || defined(BESUI_STEREO_EN)
     &AncFirCoef_48k_mode1,
-#endif
 };
 
 const struct_anc_cfg * anc_coef_list_44p1k[ANC_COEF_LIST_NUM] = {
     &AncFirCoef_44p1k_mode0,
-#if defined(BESUI_TWS_EN) || defined(BESUI_STEREO_EN)
     &AncFirCoef_44p1k_mode1,
-#endif
 };
 
 static const struct_psap_cfg POSSIBLY_UNUSED PsapFirCoef_50p7k_mode0 = {

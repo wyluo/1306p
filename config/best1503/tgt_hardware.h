@@ -94,7 +94,7 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM]
 #define ANC_FUNCTION_KEY                    HAL_KEY_CODE_PWR
 
 // ANC coefficient curve number
-#define ANC_COEF_NUM                        (1)
+#define ANC_COEF_NUM                        (2)     // set 0: ANC, set 1: TT (max PCTOOL_ANC_APPMODE_COUNT = 10)
 
 #define PSAP_COEF_LIST_NUM                  (1)
 
@@ -112,8 +112,8 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP cfg_hw_pinmux_pwl[CFG_HW_PWL_NUM]
 #define ANC_COEF_LIST_NUM                   (2)
 #endif
 
-#define IIR_FF_COUNTER                      (14)
-#define IIR_TT_COUNTER                      (0)
+#define IIR_FF_COUNTER                      (8)     // FF + TT share IIR0; tool stores at most AUD_IIR_NUM = 8 per path
+#define IIR_TT_COUNTER                      (6)     // needs AUDIO_ANC_TT_HW=1
 #define IIR_FB_COUNTER                      (7)
 #define IIR_MC_COUNTER                      (7)
 

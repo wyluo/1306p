@@ -25,7 +25,11 @@
 
 static const app_anc_coef_index_cfg_t app_anc_coef_index_cfg[APP_ANC_MODE_QTY] = {
   /*  FF ,  FB , PSAP, SPK ,  TT , SW PSAP, Custom */
-    #ifdef VOICE_ASSIST_ADA_IIR
+    #if defined(ANC_MODE_OFF_ANC_TT)
+    {XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, ANC_CUSTOM_MODE_OFF},        // APP_ANC_MODE_OFF
+    {0x00, 0x00, XXXX, XXXX, XXXX, XXXX, ANC_CUSTOM_MODE_ANC},        // APP_ANC_MODE1: ANC, FF+FB, coef set 0
+    {XXXX, 0x01, XXXX, XXXX, 0x01, XXXX, ANC_CUSTOM_MODE_TT},         // APP_ANC_MODE2: TT,  TT+FB, coef set 1
+    #elif defined(VOICE_ASSIST_ADA_IIR)
     #ifndef ONLY_FF_IN_IIR
     {XXXX, XXXX, XXXX, XXXX, XXXX, XXXX, XXXX},   // APP_ANC_MODE_OFF
     {0x00, XXXX, XXXX, XXXX, 0x00, XXXX, XXXX},   // basic ff

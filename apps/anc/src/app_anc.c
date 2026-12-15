@@ -919,6 +919,11 @@ int32_t app_anc_switch(app_anc_mode_t mode)
 {
     ANC_TRACE(0, "[%s] Mode: %d --> %d", __func__, g_app_anc_mode, mode);
 
+    if ((uint32_t)mode >= APP_ANC_MODE_QTY) {
+        ANC_TRACE(0, "[%s] WARNING: mode(%d) >= APP_ANC_MODE_QTY(%d)", __func__, mode, APP_ANC_MODE_QTY);
+        return -1;
+    }
+
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     _update_event_msg_list_with_mode(ANC_EVENT_SYNC_SWITCH_MODE, mode);
 #else
@@ -931,6 +936,11 @@ int32_t app_anc_switch(app_anc_mode_t mode)
 int32_t app_anc_switch_locally(app_anc_mode_t mode)
 {
     ANC_TRACE(0, "[%s] Mode: %d --> %d", __func__, g_app_anc_mode, mode);
+
+    if ((uint32_t)mode >= APP_ANC_MODE_QTY) {
+        ANC_TRACE(0, "[%s] WARNING: mode(%d) >= APP_ANC_MODE_QTY(%d)", __func__, mode, APP_ANC_MODE_QTY);
+        return -1;
+    }
 
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     _update_event_msg_list_with_mode(ANC_EVENT_SWITCH_MODE, mode);

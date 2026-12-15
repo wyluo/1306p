@@ -13,7 +13,7 @@ export AUDIO_ANC_FB_ADJ_MC  ?= 0
 export AUDIO_SECTION_SUPPT  ?= 1
 export AUDIO_ANC_SPKCALIB_HW ?= 0
 export AUDIO_ANC_FIR_HW     ?= 0
-export AUDIO_ANC_TT_HW      ?= 0
+export AUDIO_ANC_TT_HW      ?= 1
 ##### ANC DEFINE END ######
 
 export AUDIO_ADJ_EQ ?= 0
@@ -47,4 +47,11 @@ KBUILD_CPPFLAGS += \
     -DANC_APP \
     -D__BT_ANC_KEY__ \
     -D__APP_KEY_FN_STYLE_A__
+endif
+
+# Product ANC modes: OFF / ANC (APP_ANC_MODE1, coef set 0) / TT (APP_ANC_MODE2, coef set 1).
+# See apps/anc/inc/app_anc.h and apps/anc/src/app_anc_table.c.
+export ANC_MODE_OFF_ANC_TT ?= 1
+ifeq ($(ANC_MODE_OFF_ANC_TT),1)
+KBUILD_CPPFLAGS += -DANC_MODE_OFF_ANC_TT
 endif

@@ -27,6 +27,7 @@ typedef enum {
     APP_ANC_MODE_OFF = 0,
     APP_ANC_MODE1,
     APP_ANC_MODE2,
+#if !defined(ANC_MODE_OFF_ANC_TT)
     APP_ANC_MODE3,
     APP_ANC_MODE4,
     APP_ANC_MODE5,
@@ -35,8 +36,14 @@ typedef enum {
     APP_ANC_MODE8,
     APP_ANC_MODE9,
     APP_ANC_MODE10,
+#endif
     APP_ANC_MODE_QTY,
 } app_anc_mode_t;
+
+#if defined(ANC_MODE_OFF_ANC_TT)
+#define APP_ANC_MODE_ANC                    APP_ANC_MODE1
+#define APP_ANC_MODE_TT                     APP_ANC_MODE2
+#endif
 
 int32_t app_anc_init(void);
 int32_t app_anc_deinit(void);
