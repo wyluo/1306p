@@ -103,7 +103,6 @@ Release/
 # configuration file
 # *.ini
 bes-nn/
-cmsis-nn/
 ethosu-driver/
 ethosu-platform/
 ethosu-software/
