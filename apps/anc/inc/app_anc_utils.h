@@ -39,6 +39,7 @@ int32_t app_anc_enable_gain(enum ANC_TYPE_T type);
 int32_t app_anc_disable_gain(enum ANC_TYPE_T type);
 int32_t app_anc_set_gain_f32(anc_gain_user_t user, enum ANC_TYPE_T type, float gain_l, float gain_r);
 int32_t app_anc_get_gain_f32(anc_gain_user_t user, enum ANC_TYPE_T type, float *gain_l, float *gain_r);
+int32_t app_anc_get_total_gain_f32(enum ANC_TYPE_T type, float *gain_l, float *gain_r);
 int32_t app_anc_set_global_gain_f32(enum ANC_TYPE_T type, float gain_l, float gain_r);
 int32_t app_anc_get_global_gain_f32(enum ANC_TYPE_T type, float *gain_l, float *gain_r);
 

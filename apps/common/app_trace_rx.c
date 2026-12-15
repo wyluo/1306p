@@ -39,7 +39,9 @@
 #if (defined(A2DP_SOURCE_TEST) || defined(HFP_AG_TEST))
 #define APP_TRACE_RX_ROLE_NUM    30
 #else
-#define APP_TRACE_RX_ROLE_NUM    7
+// 7 were all taken at boot on best1503 (test, BLE, AOB, bt_service, BT_HOST, pui, IBRT_UI);
+// a registration past the end is dropped silently, so leave room for ANC and later groups.
+#define APP_TRACE_RX_ROLE_NUM    10
 #endif
 
 #define APP_TRACE_RX_BUF_SIZE    1024
@@ -305,7 +307,10 @@ int app_trace_rx_register(const char *name, APP_TRACE_RX_CALLBACK_T callback)
     COMMON_TRACE(2,"[%s] Add %s", __func__, name);
     if(app_trace_rx_is_in_list(name) == -1)
     {
-        app_trace_rx_add_item_to_list(name, callback);
+        if (app_trace_rx_add_item_to_list(name, callback)) {
+            COMMON_TRACE(2, "[%s] WARNING: %s not added, list full (%d) or name too long",
+                         __func__, name, APP_TRACE_RX_ROLE_NUM);
+        }
         // Set mode to CACHE for normal callback registration
         return 0;
     }

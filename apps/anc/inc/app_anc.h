@@ -45,8 +45,19 @@ typedef enum {
 #define APP_ANC_MODE_TT                     APP_ANC_MODE2
 #endif
 
+typedef enum {
+    APP_ANC_COEF_SRC_UNKNOWN = 0,
+    APP_ANC_COEF_SRC_FLASH,         // aud_section in flash was valid at boot
+    APP_ANC_COEF_SRC_DEFAULT,       // fell back to the defaults in config/<chip>/anc_cfg.c
+} app_anc_coef_src_t;
+
 int32_t app_anc_init(void);
 int32_t app_anc_deinit(void);
+
+// Last mode requested through app_anc_switch()/app_anc_switch_locally()
+app_anc_mode_t app_anc_get_target_mode(void);
+enum AUD_SAMPRATE_T app_anc_get_sample_rate(void);
+app_anc_coef_src_t app_anc_get_coef_src(void);
 
 bool app_anc_work_status(void);
 app_anc_mode_t app_anc_get_curr_mode(void);

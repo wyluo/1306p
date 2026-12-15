@@ -31,6 +31,7 @@
 #include "app_anc_table.h"
 #include "app_anc_fade.h"
 #include "app_anc_sync.h"
+#include "app_anc_cmd.h"
 #include "app_anc_assist.h"
 #include "app_status_ind.h"
 #include "hal_aud.h"
@@ -104,6 +105,7 @@ static app_anc_mode_t g_app_anc_mode = APP_ANC_MODE_OFF;
 // from the TWS peer. The key loop steps from here, so both earbuds follow the same OFF -> ANC -> TT order.
 static app_anc_mode_t g_app_anc_target_mode = APP_ANC_MODE_OFF;
 static enum AUD_SAMPRATE_T g_sample_rate_series = AUD_SAMPRATE_NULL;
+static app_anc_coef_src_t g_anc_coef_src = APP_ANC_COEF_SRC_UNKNOWN;
 
 const WEAK anc_process_cfg anc_cfg = {
     .howling_check_cfg = {
@@ -247,6 +249,21 @@ app_anc_mode_t app_anc_get_curr_mode(void)
 uint32_t app_anc_get_curr_types(void)
 {
     return app_anc_table_get_types(g_app_anc_mode);
+}
+
+app_anc_mode_t app_anc_get_target_mode(void)
+{
+    return g_app_anc_target_mode;
+}
+
+enum AUD_SAMPRATE_T app_anc_get_sample_rate(void)
+{
+    return g_sample_rate_series;
+}
+
+app_anc_coef_src_t app_anc_get_coef_src(void)
+{
+    return g_anc_coef_src;
 }
 
 WEAK int32_t psap_ramp_get_time(void)
@@ -1031,7 +1048,7 @@ int32_t app_anc_init(void)
     ANC_TRACE(3, "[%s] FB Calib Gain: %d, %d", __func__, gain_l, gain_r);
 
 #elif defined(__AUDIO_SECTION_SUPPT__)
-    anc_load_cfg();
+    g_anc_coef_src = (anc_load_cfg() == 0) ? APP_ANC_COEF_SRC_FLASH : APP_ANC_COEF_SRC_DEFAULT;
 #endif
     app_anc_table_init();
     app_anc_utils_init();
@@ -1066,6 +1083,10 @@ int32_t app_anc_init(void)
     g_anc_work_status = ANC_STATUS_OFF;
 
     app_anc_sync_init();
+
+#if defined(APP_TRACE_RX_ENABLE)
+    app_anc_cmd_init();
+#endif
 
 #ifdef ANC_IIR_WORKAROUND
     app_anc_iir_workaround();
