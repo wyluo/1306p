@@ -1,0 +1,82 @@
+#!/bin/bash
+
+COMMAND=$1
+set -e
+
+################################### var define ###################################
+LIB_DIR_CFG="BES_LIB_DIR=lib/bes/best1502p/PRO_0015 "
+
+ANC_FIR_CFG="APP_MCPP_CLI=BTH APP_MCPP_BTH_SENS=1 SENSOR_HUB=1 APP_RPC_ENABLE=1 SENS_TRC_TO_MCU=1 VOICE_ASSIST_FF_FIR_LMS=1 \
+            FIR_ADAPT_ANC_DSP=SENS \
+            ANC_ASSIST_ENABLED=1 VOICE_ASSIST_FF_FIR_LMS_BTH_SENS=1 LARGE_SENS_RAM=1 SENS_PRI_RAM_AS_BUFFER_SECTION=1 VOICE_ASSIST_FF_FIR_LMS_CP_ACCEL=1 \
+            APP_ANC_ASSIST_THREAD=1 AUDIO_ANC_TT_HW=1 SENSORHUB_START_WHEN_MAIN_MCU_ON=0 AUDIO_DEBUG=0 BT_RAMRUN=0"
+
+APP_CUSTOMER_CFG="IGNORE_POWER_ON_KEY_DURING_BOOT_UP=1 IS_AUTOPOWEROFF_ENABLED=0 APP_TRACE_RX_ENABLE=1 APP_RX_API_ENABLE=1 \
+TRACE_BUF_SIZE=40*1024 AUDIO_DEBUG_CMD=0 AUDIO_LINEIN=1 TOTA_v2=1 "
+
+OTA_CFG="BES_OTA=1 OTA_CODE_OFFSET=0x18000 OTA_BIN_COMPRESSED=1 "
+
+HEADSET_CFG="POWER_ON_OPEN_BOX_ENABLED=1 FREEMAN_ENABLED_STERO=1 BT_SVC_FW_PRODUCT=BT_SVC_FW_PRODUCT_HEADSET IBRT=0 IBRT_UI=0"
+
+LEA_CFG="BLE=1 BLE_AUDIO_ENABLED=1 LEA_ENABLE=1 "
+
+GFPS_CFG="GFPS_ENABLE=1 "
+
+SPEECH_2MIC_CFG="SPEECH_TX_DC_FILTER=1 SPEECH_TX_EQ=1 SPEECH_TX_2MIC_NS8=1 SPEECH_TX_2MIC_PREAF=1 SPEECH_RX_NS2FLOAT=1 SPEECH_RX_EQ=1 "
+
+ANC_CFG="ANC_ENABLE=1 ANC_FF_ENABLED=1 ANC_FB_ENABLED=1 "
+
+USB_CFG="USB_CDC_DOWNLOAD=1 BT_USB_AUDIO_DUAL_MODE=1 USB_AUDIO_SEND_CHAN=1 USB_AUDIO_DYN_CFG=1 USB_AUDIO_96K=1 USB_AUDIO_48K=1 USB_AUDIO_44_1K=0 USB_AUDIO_16K=0 USB_AUDIO_16BIT=1 USB_AUDIO_32BIT=0 USB_AUDIO_24BIT=1 \
+          AUDIO_PLAYBACK_24BIT=1 USB_AUDIO_SPEECH=1 BTUSB_DUAL_MODE_SUPPORT=1 USB_COMM=1 "
+
+CAPSENSOR_CFG="CAPSENSOR_ENABLE=1 CAPSENSOR_WEAR=0 CAPSENSOR_TOUCH=1 CAPSENSOR_SLIDE=1 CAPSENSOR_TRACE_DEBUG=0 CAPSENSOR_SPP_SERVER=0 "
+
+SYS_CFG="A2DP_CP_ACCEL=1 SCO_CP_ACCEL=1 CHIP_HAS_CP=1 "
+##############################################################################
+
+build_ota_copy_cmd="make T=prod_test/ota_copy -j CHIP=best1502p OTA_BIN_COMPRESSED=1 OTA_CODE_OFFSET=0x18000 SINGLE_WIRE_DOWNLOAD=0 FREEMAN_OTA_ENABLED=1 USB_CDC_DOWNLOAD=1 DEBUG=1 PROGRAMMER_WATCHDOG=1 \
+${LIB_DIR_CFG} "
+
+build_sensorhub_cmd="make T=sensor_hub -j40 CHIP=best1502p DEBUG=1 SENS_TRC_TO_MCU=1 VOICE_ASSIST_FF_FIR_LMS=1 \
+FIR_ADAPT_ANC_DSP=SENS MCU_I2C_SLAVE=1 LARGE_SENS_RAM=1 SENS_USE_SENS_MAIN=1 SPEECH_ARMCC_LIB=0 \
+APP_MCPP_CLI=SENS APP_MCPP_SRV=1 APP_MCPP_BTH_SENS=1 AUDIO_ANC_FIR_HW=1 FIR_LMS_AEC_ENABLED=0 CP_IN_SAME_EE=1 SENS_PRI_RAM_AS_BUFFER_SECTION=1 \
+VOICE_ASSIST_FF_FIR_LMS_CP_ACCEL=1 VOICE_ASSIST_FF_FIR_LMS_MULTI_THREAD=0 PCM_PROCESS_HEAP_USE_EXTERNAL_BUFF=1 FREEMAN_ENABLED_STERO=1 SUBSYS_IMAGE_SEGMENT=1 \
+${LIB_DIR_CFG} -j64"
+
+build_cust_cmd="make T=best1502p \
+${LIB_DIR_CFG} \
+${ANC_FIR_CFG} \
+${APP_CUSTOMER_CFG} \
+${OTA_CFG} \
+${HEADSET_CFG} \
+${LEA_CFG} \
+${GFPS_CFG} \
+${SPEECH_2MIC_CFG} \
+${ANC_CFG} \
+${USB_CFG}\
+${CAPSENSOR_CFG} \
+${SYS_CFG}\
+-j64"
+
+if [[ "$COMMAND" == "clean" ]];
+then
+    $build_ota_copy_cmd clean ||{ echo "$LINENO command failed"; exit 1; }
+    $build_sensorhub_cmd clean ||{ echo "$LINENO command failed"; exit 1; }
+    $build_cust_cmd clean ||{ echo "$LINENO command failed"; exit 1; }
+elif [[ "$COMMAND" == "gen_lib" ]];
+then
+    $build_ota_copy_cmd GEN_LIB=1 ||{ echo "$LINENO command failed"; exit 1; }
+    $build_sensorhub_cmd GEN_LIB=1 ||{ echo "$LINENO command failed"; exit 1; }
+    $build_cust_cmd GEN_LIB=1 ||{ echo "$LINENO command failed"; exit 1; }
+elif [[ "$COMMAND" == 'lst' ]];
+then
+    $build_sensorhub_cmd lst all ||{ echo "$LINENO command failed"; exit 1; }
+    $build_cust_cmd lst all ||{ echo "$LINENO command failed"; exit 1; }
+else
+    $build_ota_copy_cmd ||{ echo "$LINENO command failed"; exit 1; }
+    $build_sensorhub_cmd ||{ echo "$LINENO command failed"; exit 1; }
+    $build_cust_cmd ||{ echo "$LINENO command failed"; exit 1; }
+fi
+echo $build_ota_copy_cmd
+echo $build_sensorhub_cmd
+echo $build_cust_cmd

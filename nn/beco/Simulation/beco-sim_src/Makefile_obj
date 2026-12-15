@@ -1,0 +1,51 @@
+default: beco-sim.a
+
+-include Vtop.mk
+
+### Variables...
+
+VPATH += $(VM_USER_DIR)
+
+CPPFLAGS += -MMD -MP
+USER_CPPFLAGS_WALL += -W -Werror -Wall
+
+OPT_FAST := -Os -fstrict-aliasing
+OPT_SLOW :=
+
+#VM_FAST += $(VM_CLASSES_FAST) $(VM_SUPPORT_FAST)
+#VM_SLOW += $(VM_CLASSES_SLOW) $(VM_SUPPORT_SLOW)
+#VK_FAST_OBJS = $(addsuffix .o, $(VM_FAST))
+#VK_SLOW_OBJS = $(addsuffix .o, $(VM_SLOW))
+#VM_FAST_OBJS += $(addsuffix .o, $(VM_USER_CLASSES))
+
+VM_SRC := $(addsuffix .cpp, \
+    $(VM_CLASSES_FAST) $(VM_SUPPORT_FAST) $(VM_CLASSES_SLOW)\
+    $(VM_SUPPORT_SLOW) $(VM_USER_CLASSES))
+
+
+### Default rules...
+
+sim_main.o: sim_main.cpp
+	$(OBJCACHE) $(CXX) $(CXXFLAGS) $(CPPFLAGS) $(OPT_FAST) -c -o $@ $<
+
+beco-sim.a: $(VK_USER_OBJS) $(VK_FAST_OBJS) $(VK_SLOW_OBJS) $(VK_GLOBAL_OBJS)
+	$(AR) -csr $@ $^
+
+
+beco-sim_sources.tar.gz: $(VM_SRC) $(TAR_EXTRA)
+	tar -czf $@ $^ Vtop*.h Vtop*.mk
+
+beco-sim_sources: beco-sim_sources.tar.gz
+	tar -xzf $<
+
+rel: beco-sim.a
+	rm -f *.o *.d *.dat *.xml
+
+clean:
+	rm -f *.a -f *.o *.d *.dat *.xml
+
+
+DEPS := $(wildcard *.d)
+ifneq ($(DEPS),)
+include $(DEPS)
+endif

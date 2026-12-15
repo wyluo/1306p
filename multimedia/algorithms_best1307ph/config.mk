@@ -1,0 +1,27 @@
+export AUDIO_ALGORITHMS_INCLUDES = \
+    -Imultimedia/algorithms/inc/algorithm/fft/include \
+    -Imultimedia/algorithms/inc/audio/process/bass_enhancer/include \
+    -Imultimedia/algorithms/inc/audio/process/eq/include \
+    -Imultimedia/algorithms/inc/audio/process/drc/include \
+    -Imultimedia/algorithms/inc/audio/process/iir/include \
+    -Imultimedia/algorithms/inc/audio/process/adj_mc/inc \
+    -Imultimedia/algorithms/inc/audio/process/resample/include \
+    -Imultimedia/algorithms/inc/audio/process/integer_resampling/include \
+    -Imultimedia/algorithms/inc/audio/process/limiter/include \
+    -Imultimedia/algorithms/inc/audio/process/audio_down_mixer \
+    -Imultimedia/algorithms/inc/audio/process/audio_ramp \
+    -Imultimedia/algorithms/inc/audio/process/sbcplc/include \
+    -Imultimedia/algorithms/inc/audio/process/reverberator/include \
+    -Imultimedia/algorithms/inc/audio/process/adp/include \
+    -Imultimedia/algorithms/inc/audio/process/reverb/include \
+    -Imultimedia/algorithms/inc/audio/process/floatlimiter/include \
+    -Imultimedia/algorithms/inc/audio/process/dynamic_eq/include \
+    -Imultimedia/algorithms/inc/audio/process/dynamic_boost/include \
+    -Imultimedia/algorithms/inc/audio/process/common/include \
+    -Imultimedia/algorithms/inc/audio/process/resample/coef/include \
+    -Imultimedia/algorithms/inc/audio/process/bes_fir_filter/inc \
+    -Imultimedia/algorithms/inc/audio/process/fir2iir/include \
+    -Imultimedia/algorithms/inc/audio/process/adaptive_volume/inc \
+    -Imultimedia/algorithms/inc/audio/process/virtual_surround_process/include \
+    -Imultimedia/algorithms/inc/fm/inc \
+    -Imultimedia/algorithms/inc/speech/inc

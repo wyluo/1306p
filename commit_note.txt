@@ -1,0 +1,23 @@
+origin/cust/ep_comm_sdk_v3.0:
+                           mcu-commit: ae72a42c230c06ee89e3a2c85ed8e6120af97d0f
+                    multimedia-commit: caf623d915b0fcaba0f5c16370b81e87d7295827
+        multimedia/libs/mm-lib-commit: 3bf19830489b725a34844bd841e787d84a6fbc27
+
+(1306/1306p/1502x/1502p/1503)
+origin/cust/ep_comm_sdk_v3.0:
+                bthost_generic-commit: cac11c23704a19aae93d8c30c029ca42dab07ab8
+ multimedia/algorithms_generic-commit: b0e0bfc916632d09a55b56166ba85c3988f5b366
+
+(1307p)
+             bthost_best1307p-commit: a785f312cd8e8d386e15970966c732cd85a7d9a5
+  multimedia/algorithms_best1307p-commit: 330eb2d13c9b71a6005fe8ecc590c02b1bd16b0e
+
+(1307ph)
+            bthost_best1307ph-commit: 29ec2ca0503a56a0c94e0d547cfe049aef3eeb08
+ multimedia/algorithms_best1307ph-commit: 403dec5f8d93ea71f67a4b00c4fbb2b587fefada
+
+(other repos)
+                multimedia/algorithms_best1505-commit: 403dec5f8d93ea71f67a4b00c4fbb2b587fefada
+                nn-commit: 4e93c566358249e90a0f2fa7f931fb25
+                nn/cmsis-nn-commit: 2c79b655b4fef686c62e35794a747aad86666bb8
+                shared_apps-commit: 846b881e766ab2989589e6618d03f7024ca28702
