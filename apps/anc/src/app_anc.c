@@ -100,6 +100,9 @@ static anc_status_t g_anc_work_status = ANC_STATUS_OFF;
 static bool g_anc_init_flag = false;
 static bool g_enable_assist = true;
 static app_anc_mode_t g_app_anc_mode = APP_ANC_MODE_OFF;
+// Last mode requested through app_anc_switch()/app_anc_switch_locally(), including requests synced
+// from the TWS peer. The key loop steps from here, so both earbuds follow the same OFF -> ANC -> TT order.
+static app_anc_mode_t g_app_anc_target_mode = APP_ANC_MODE_OFF;
 static enum AUD_SAMPRATE_T g_sample_rate_series = AUD_SAMPRATE_NULL;
 
 const WEAK anc_process_cfg anc_cfg = {
@@ -924,6 +927,8 @@ int32_t app_anc_switch(app_anc_mode_t mode)
         return -1;
     }
 
+    g_app_anc_target_mode = mode;
+
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     _update_event_msg_list_with_mode(ANC_EVENT_SYNC_SWITCH_MODE, mode);
 #else
@@ -941,6 +946,8 @@ int32_t app_anc_switch_locally(app_anc_mode_t mode)
         ANC_TRACE(0, "[%s] WARNING: mode(%d) >= APP_ANC_MODE_QTY(%d)", __func__, mode, APP_ANC_MODE_QTY);
         return -1;
     }
+
+    g_app_anc_target_mode = mode;
 
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     _update_event_msg_list_with_mode(ANC_EVENT_SWITCH_MODE, mode);
@@ -968,9 +975,9 @@ int32_t app_anc_loop_switch(void)
         break;
     }
 #else
-    static app_anc_mode_t mode = APP_ANC_MODE_OFF;
-    mode = (mode + 1) % APP_ANC_MODE_QTY;
+    app_anc_mode_t mode = (app_anc_mode_t)((g_app_anc_target_mode + 1) % APP_ANC_MODE_QTY);
 
+    ANC_TRACE(0, "[%s] %d --> %d (mode qty: %d)", __func__, g_app_anc_target_mode, mode, APP_ANC_MODE_QTY);
     app_anc_switch(mode);
 #endif
 
@@ -988,11 +995,12 @@ void app_anc_iir_workaround(void)
 
 int32_t app_anc_init(void)
 {
-    ANC_TRACE(0, "[%s] ...", __func__);
+    ANC_TRACE(0, "[%s] ... mode qty: %d", __func__, APP_ANC_MODE_QTY);
 
     g_anc_init_flag = true;
     g_enable_assist = true;
     g_app_anc_mode = APP_ANC_MODE_OFF;
+    g_app_anc_target_mode = APP_ANC_MODE_OFF;
 
 #if defined(ANC_BLOCK_ANC_SYNC_SWITCH_CMD)
     g_event_processing_flag = false;
