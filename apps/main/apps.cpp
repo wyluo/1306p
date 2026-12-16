@@ -2370,6 +2370,10 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
 #if defined(BT_USB_AUDIO_DUAL_MODE)
                 usb_plugin = 1;
 #elif defined(BTUSB_AUDIO_MODE)
+#ifdef USER_PROGRAM
+                /* 新增：exit 处靠 pwron_case == APP_POWERON_CASE_CHARGING 进 app_usbaudio_entry()，原代码从未赋值 */
+                pwron_case = APP_POWERON_CASE_CHARGING;
+#endif
                 goto exit;
 #endif
 #ifdef BESUI_STEREO_EN
@@ -2378,6 +2382,16 @@ osPriority formerPriority = osThreadGetPriority(app_thread_id);
                 break;
             case APP_BATTERY_OPEN_MODE_CHARGING_PWRON:
                 MAIN_TRACE(0,"CHARGING PWRON!");
+#if defined(USER_PROGRAM) && defined(BTUSB_AUDIO_MODE)
+                /* 新增：CHARGER_PLUGINOUT_RESET=0（best1502p）时插 USB 开机返回的是 CHARGING_PWRON 而不是 CHARGING。
+                   USB 供电的有线耳机同样直接进 USB audio，不起蓝牙，处理与上面 CHARGING 分支一致 */
+                app_battery_start();
+                app_key_open(false);
+                app_key_init_on_charging();
+                nRet = 0;
+                pwron_case = APP_POWERON_CASE_CHARGING;
+                goto exit;
+#endif
 #ifdef IBRT_SEARCH_UI
                 is_charging_poweron=true;
 #endif

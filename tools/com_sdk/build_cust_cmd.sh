@@ -92,9 +92,30 @@ fi
 
 ANC_USB_CFG="USB_AUDIO_APP=1 ULTRA_LOW_POWER=1 PMU_USB_PIN_CHECK=0 OSC_26M_X4_AUD2BB=1 USB_AUDIO_DYN_CFG=0 RTOS=0"
 
+# [USER_PROGRAM] M50xNC (best1502p): USB-powered wired headphone, TWS off, USB audio on.
+# Plug in USB to boot: BTUSB_AUDIO_MODE skips BT and enters USB audio (apps/main/apps.cpp, app_init).
+# UAC1 (default): full speed, 48k/16bit, links against the existing lib/bes/best1502p/libusbdev_ble_anc.a.
+# UAC2 (USB_AUDIO_UAC2_BUILD=1 bash build_best1502p.sh): spec rows 13-18, high speed + UAC2 + dynamic sample rate.
+#   It needs lib/bes/best1502p/libusbdev_dyn_uac2_ble_anc.a from BES; until then the link fails.
+#   88.2k has no USB_AUDIO_88_2K option in the SDK; BES has to add it to the lib and to uaud_cfg_flags.mk.
+USB_AUDIO_UAC1_CFG="BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1"
+USB_AUDIO_UAC2_CFG="BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1 USB_HIGH_SPEED=1 USB_AUDIO_UAC2=1 USB_AUDIO_DYN_CFG=1 \
+                    USB_AUDIO_16K=0 USB_AUDIO_352_8K=0 USB_AUDIO_16BIT=1 USB_AUDIO_24BIT=1 USB_AUDIO_32BIT=1"
+if [[ "$USB_AUDIO_UAC2_BUILD" == "1" ]];
+then
+    USB_AUDIO_CFG="$USB_AUDIO_UAC2_CFG"
+else
+    USB_AUDIO_CFG="$USB_AUDIO_UAC1_CFG"
+fi
+
 ################################### end of var define ###################################
 DEFAULT_CFG="$APP_CUSTOMER_CFG $BLE_CFG $OTA_CFG $DECODE_DECODER_CFG $SYS_CFG"
 build_app_cmd="make T=$TARGET_LIST $DEFAULT_CFG $SPEECH_1MIC_CFG $TWS_CFG $ANC_CFG -j64"
+if [[ $CHIPID == "best1502p" ]];
+then
+    # [USER_PROGRAM] best1502p: HEADSET_CFG (IBRT=0) instead of TWS_CFG, plus USB audio
+    build_app_cmd="make T=$TARGET_LIST $DEFAULT_CFG $SPEECH_1MIC_CFG $HEADSET_CFG $ANC_CFG $USB_AUDIO_CFG -j64"
+fi
 build_ota_cmd="make T=prod_test/ota_copy CHIP=$CHIPID OTA_BIN_COMPRESSED=0 DEBUG=0 -j64"
 
 if [[ "$COMMAND" == "clean" ]];

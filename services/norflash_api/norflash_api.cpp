@@ -142,7 +142,13 @@ static bool _remap_status;
 static enum HAL_NORFLASH_REMAP_ID_T _remap_id;
 #endif
 
+#ifdef USER_PROGRAM
+/* 修改：USB_AUDIO_APP + BTUSB_AUDIO_MODE 会打开 FLASH_API_SIMPLE（见本目录 Makefile），
+   该函数不再被引用，-Werror 下报 unused-function */
+static POSSIBLY_UNUSED int _norflash_api_exec_flush_hook(void);
+#else
 static int _norflash_api_exec_flush_hook(void);
+#endif
 
 static void* norflash_memset(void* s, uint8_t c, size_t n)
 {

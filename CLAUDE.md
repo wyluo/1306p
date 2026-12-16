@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 BES (Bestechnic) Bluetooth earbud SDK (`cust/ep_comm_sdk_v3.0`; sub-repo commits are listed in `commit_note.txt`). One tree covers several chips (best1306p/1502x/1502p/1503/1503p/1307p/1307ph/1505). **The product target is best1503**, built with `build_best1503.sh` (renamed locally from `build_best1306p.sh`). Read `config/best1503/` and `*/best1503/` driver dirs, not the other chips'.
 
+A second target is **best1502p**: the M50xNC wired USB-C headphone, worked on in branch `1502p_usb_audio`. It is built with `bash build_best1502p.sh`. For that work read `config/best1502p/` and `*/best1502p/`, and see the section "best1502p: M50xNC USB audio" below. Everything else in this file describes best1503 unless it says otherwise.
+
 ## Build
 
 ```bash
@@ -74,7 +76,8 @@ BES (Bestechnic) Bluetooth earbud SDK (`cust/ep_comm_sdk_v3.0`; sub-repo commits
 - sdk的代码区域有非bes官方的增删改查，用USER_PROGREM宏包含
 - sdk的代码区域有bes官方的增删改查，用SDK_PROGREM宏包含
 - 两个宏在 `config/best1503/target.mk` 中定义（`USER_PROGREM ?= 1` / `SDK_PROGREM ?= 1` → `-D`），编译时传 `USER_PROGREM=0` 或 `SDK_PROGREM=0` 可关掉对应改动，回到 BES 原版。
-- 只对 `T=best1503` 生效：`prod_test/ota_copy` 等其他 target 不读这个 target.mk，宏未定义。共享代码若也被这些 target 编译，包起来的改动在那边不会生效。
+- **best1502p 拼写不同**：`config/best1502p/target.mk` 定义的是 `USER_PROGRAM` / `SDK_PROGRAM`（用法相同，传 `USER_PROGRAM=0` 关掉）。给 1502p 写的改动用 `USER_PROGRAM`：目前 `apps/main/apps.cpp`、`services/norflash_api/norflash_api.cpp`、`bthost_generic/apps/bta_apps/earbuds/src/app_ibrt_keyboard.cpp` 里的都是这个拼写，在 best1503 上不生效；反之 `USER_PROGREM` 包的改动在 1502p 上不生效。
+- 只对 `T=best1503`（`USER_PROGREM`）/ `T=best1502p`（`USER_PROGRAM`）生效：`prod_test/ota_copy` 等其他 target 不读这些 target.mk，宏未定义。共享代码若也被这些 target 编译，包起来的改动在那边不会生效。
 - 写法（以 USER_PROGREM 为例，SDK_PROGREM 同理），保留原代码便于对比和回退：
   ```c
   /* 修改 */
@@ -95,3 +98,45 @@ BES (Bestechnic) Bluetooth earbud SDK (`cust/ep_comm_sdk_v3.0`; sub-repo commits
   #endif
   ```
 - Makefile/.mk 里的改动用 `ifeq ($(USER_PROGREM),1) ... else ... endif` 包含。
+- Shell 脚本没有宏，改动处加注释 `# [USER_PROGRAM]`（见 `tools/com_sdk/build_cust_cmd.sh`）。
+
+## best1502p: M50xNC USB audio
+
+The product is a wired headphone with ANC. It is powered from USB (USB-C, bus power) and has no BT, no A2DP and no battery. The spec is `../../spec/M50xNC-SPEC 20260616-EX(1).xlsx`, Sheet1. Rows 13-18 are the USB audio requirements:
+- UAC2.0
+- 44.1/48/88.2/96/176.4/192/384k
+- 16/24/32 bit
+- Windows (WDM, plus ASIO2.0 through a third-party driver), macOS/iOS/iPadOS (Core Audio)
+
+**Build**
+- `bash build_best1502p.sh`. The file has no exec bit, so `./build_best1502p.sh` fails. Its `clean` and `lst` work the same way as for best1503. Output goes to `out/best1502p/best1502p.{bin,map}`.
+- For `best1502p`, `tools/com_sdk/build_cust_cmd.sh` uses `HEADSET_CFG` (`IBRT=0 IBRT_UI=0`, TWS off) instead of `TWS_CFG`, and adds `$USB_AUDIO_CFG`. Other chips are unchanged.
+  - The default is UAC1: `BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1`. That gives full speed, 48k/16bit, linked against `lib/bes/best1502p/libusbdev_ble_anc.a`. This builds and is only for bringing up the USB path.
+  - `USB_AUDIO_UAC2_BUILD=1 bash build_best1502p.sh` selects UAC2: `USB_HIGH_SPEED=1 USB_AUDIO_UAC2=1 USB_AUDIO_DYN_CFG=1`, 16/24/32 bit. **The link fails** until BES delivers `lib/bes/best1502p/libusbdev_dyn_uac2_ble_anc.a`.
+
+**Boot path**
+1. `app_init()` (`apps/main/apps.cpp`) calls `app_battery_open()`. best1502p sets `CHARGER_PLUGINOUT_RESET=0`, so booting with USB plugged in returns `APP_BATTERY_OPEN_MODE_CHARGING_PWRON`, not `CHARGING`.
+2. The `USER_PROGRAM` blocks set `pwron_case = APP_POWERON_CASE_CHARGING` and `goto exit`. The stock SDK never assigns that value, so without the patch USB mode is never entered.
+3. `exit:` calls `app_usbaudio_entry()`, then `btusbaudio_entry()`, then `anc_usb_open()` (`apps/usbaudio/usbaudio_entry.c`). That loops forever on `usb_audio_app_loop()` / `anc_usb_app_loop()`. BT is never started.
+
+**Code map**
+- `platform/drivers/usb/usb_dev/`:
+  - `usb_audio.c` / `usb_audio_sync.c` hold the UAC descriptors, endpoints and sync. They are **closed source** and ship only in `lib/bes/best1502p/**/libusbdev*.a`.
+  - `cfg/usb_dev_desc.c` holds VID/PID and the string descriptors. The defaults are VID `0xBE57` and product "Best Audio"; they must be changed to the customer's.
+  - `uaud_cfg_flags.mk` maps the `USB_AUDIO_<rate>` / `USB_AUDIO_<n>BIT` flags.
+- `tests/anc_usb/usb_audio_app.c` (open source, about 6.8k lines) is the app layer. It handles rate and bit-depth switching (UAC2 branches included), codec streams, `PLL_TUNE_SAMPLE_RATE` sync to host SOF, volume and HID. `apps/usbaudio/Makefile` compiles it into the BT app.
+- In USB mode, ANC runs through `tests/anc_usb/anc_usb_app.c`, **not** the `apps/anc` mode state machine.
+- `config/anc_usb/` + `tests/anc_usb/anc_usb_main.c` (`T=anc_usb`) is BES's standalone USB+ANC reference. It defaults to HS + UAC2 + DYN_CFG. It is not used for this product.
+- The codec DAC table in `platform/hal/best1502p/hal_codec_best1502p.c` goes up to 384k, 88.2k included. Playback to the DAC is 24-bit, so 32-bit USB input is truncated.
+
+**libusbdev pitfalls**
+- The lib name is built by `platform/drivers/usb/usb_dev/Makefile` from these parts, in order: `libusbdev`, `_dyn`, `_s<USB_AUDIO_SEND_CHAN>`, `_uac2`, then the `config/lib.mk` suffixes (`_ble`, `_anc`, ...). To see which lib a flag set needs without building: `make T=best1502p <flags> -n | grep -o 'libusbdev[A-Za-z0-9_]*\.a' | sort -u`.
+- A `_dyn` lib name does not say which rates and bit depths are inside. For example, `PRO_0020/libusbdev_dyn_s1_ble_anc.a` is only 24bit at 48k/96k. To check, extract `usb_audio.o` and dump `.rodata.configDescriptor.*` and `.rodata.*sample_rate_list` / `samp_freq_range_*` with `arm-none-eabi-objdump -s`.
+- The only UAC2 lib for 1502p is `PRO_0008/libusbdev_uac2_ble.a`, which is 48k/16bit with `bInterval=4`. 384k/32bit stereo is 3072 B/ms, which is over the 1024 B HS iso packet limit at 1 ms intervals, so it needs packets every microframe. BES has to confirm this.
+- **The SDK has no 88.2k USB rate.** There is no `USB_AUDIO_88_2K` in `uaud_cfg_flags.mk`, `usb_dev_desc.c` or `usb_audio_frm_defs.h`. BES has to add it.
+- `common.mk` does not force `USB_AUDIO_SEND_CHAN` here, so there is no `_s1`: `SPEECH_CODEC_CAPTURE_CHANNEL_NUM` is defined later than the check that would set it.
+- `USB_AUDIO_APP=1` with `BTUSB_AUDIO_MODE=1` turns on `FLASH_API_SIMPLE` (`services/norflash_api/Makefile`). That leaves `_norflash_api_exec_flush_hook` unused, which `-Werror` rejects; the `USER_PROGRAM` block in `norflash_api.cpp` marks it `POSSIBLY_UNUSED`.
+
+**Open items**
+- Keys do nothing in USB mode: `app_usb_key()` in `apps.cpp` only logs. VOL+/VOL- should go to HID volume, and the function key should switch ANC mode.
+- UAC2 hi-res is waiting on the BES lib, including 88.2k.
