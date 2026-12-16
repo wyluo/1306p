@@ -433,10 +433,10 @@ include $(srctree)/config/besui.mk
 endif
 
 # 代码改动标记宏（见 CLAUDE.md「代码改动」）
-# USER_PROGAM: SDK 区域内非 BES 官方的改动；SDK_PROGRAM: BES 官方补丁
-export USER_PROGAM ?= 1
-ifeq ($(USER_PROGAM),1)
-KBUILD_CPPFLAGS += -DUSER_PROGAM
+# USER_PROGRAM: SDK 区域内非 BES 官方的改动；SDK_PROGRAM: BES 官方补丁
+export USER_PROGRAM ?= 1
+ifeq ($(USER_PROGRAM),1)
+KBUILD_CPPFLAGS += -DUSER_PROGRAM
 endif
 
 export SDK_PROGRAM ?= 1
