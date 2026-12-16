@@ -98,8 +98,12 @@ ANC_USB_CFG="USB_AUDIO_APP=1 ULTRA_LOW_POWER=1 PMU_USB_PIN_CHECK=0 OSC_26M_X4_AU
 # UAC2 (USB_AUDIO_UAC2_BUILD=1 bash build_best1502p.sh): spec rows 13-18, high speed + UAC2 + dynamic sample rate.
 #   It needs lib/bes/best1502p/libusbdev_dyn_uac2_ble_anc.a from BES; until then the link fails.
 #   88.2k has no USB_AUDIO_88_2K option in the SDK; BES has to add it to the lib and to uaud_cfg_flags.mk.
-USB_AUDIO_UAC1_CFG="BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1"
-USB_AUDIO_UAC2_CFG="BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1 USB_HIGH_SPEED=1 USB_AUDIO_UAC2=1 USB_AUDIO_DYN_CFG=1 \
+# [USER_PROGRAM] USB_ISO=1 is required: it compiles hal_usb.c with -DUSB_ISO (isochronous even/odd frame
+#   handling + incomplete-ISO irq). common.mk only sets it for BT_USB_AUDIO_DUAL_MODE, not BTUSB_AUDIO_MODE.
+#   Without it the board receives no USB OUT audio packets (silent playback) and sends IN packets at
+#   half rate (mic "send: Error" + RESET CODEC every ~0.3 s).
+USB_AUDIO_UAC1_CFG="BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1 USB_ISO=1"
+USB_AUDIO_UAC2_CFG="BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1 USB_ISO=1 USB_HIGH_SPEED=1 USB_AUDIO_UAC2=1 USB_AUDIO_DYN_CFG=1 \
                     USB_AUDIO_16K=0 USB_AUDIO_352_8K=0 USB_AUDIO_16BIT=1 USB_AUDIO_24BIT=1 USB_AUDIO_32BIT=1"
 if [[ "$USB_AUDIO_UAC2_BUILD" == "1" ]];
 then
