@@ -13,6 +13,18 @@ export LIBC_OVERRIDE ?= 1
 KERNEL      ?= RTX5
 VERSION_INFO ?= best1503_ibrt
 
+# 代码改动标记宏（见 CLAUDE.md「代码改动」）
+# USER_PROGREM: SDK 区域内非 BES 官方的改动；SDK_PROGREM: BES 官方补丁
+export USER_PROGREM ?= 1
+ifeq ($(USER_PROGREM),1)
+KBUILD_CPPFLAGS += -DUSER_PROGREM
+endif
+
+export SDK_PROGREM ?= 1
+ifeq ($(SDK_PROGREM),1)
+KBUILD_CPPFLAGS += -DSDK_PROGREM
+endif
+
 export USER_SECURE_BOOT	?= 0
 # enable:1
 # disable:0
