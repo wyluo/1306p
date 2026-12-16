@@ -509,6 +509,157 @@ static uint8_t capture_vol;
 static uint8_t new_capture_vol;
 static uint8_t new_cap_mute_state;
 
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+/* 新增：临时诊断，编译时 USB_AUDIO_DIAG=1 打开（见 apps/usbaudio/Makefile），定位完问题后关掉。
+ * usb_audio_app_loop() 里每秒打印一次（有数据时）：
+ *   DIAG play: 播放回调次数 / 其中无效(填0)次数 / 写给 DAC 的峰值(满幅 fs) | recv: USB OUT 包数 / 字节数 / 峰值(16bit)
+ *   DIAG cap : 录音回调次数 / 字节数 | send: USB IN 包数 / 字节数
+ *   48k 16bit 2ch 正常值：recv 1000 包 192000 字节；play 500 次；cap 500 次 192000 字节；send 1000 包 192000 字节
+ * USB_AUDIO_DIAG_SINE=1：播放流运行时把送给 DAC 的数据替换成 1kHz -12dBFS 正弦（左右声道相同），
+ *   不依赖电脑数据，单独验证 DAC -> HP 输出硬件。 */
+struct USB_AUDIO_DIAG_T {
+    uint32_t play_cb;
+    uint32_t play_inv;
+    int32_t play_peak;
+    uint32_t recv_pkt;
+    uint32_t recv_bytes;
+    int32_t recv_peak;
+    uint32_t cap_cb;
+    uint32_t cap_bytes;
+    uint32_t send_pkt;
+    uint32_t send_bytes;
+};
+static struct USB_AUDIO_DIAG_T diag_cur;
+static uint32_t diag_last_time;
+
+static int32_t diag_peak16(const int16_t *p, uint32_t n)
+{
+    int32_t peak = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        int32_t v = p[i];
+        if (v < 0) {
+            v = -v;
+        }
+        if (v > peak) {
+            peak = v;
+        }
+    }
+    return peak;
+}
+
+static int32_t diag_peak32(const int32_t *p, uint32_t n)
+{
+    int32_t peak = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        int32_t v = p[i];
+        if (v < 0) {
+            v = (v == INT32_MIN) ? INT32_MAX : -v;
+        }
+        if (v > peak) {
+            peak = v;
+        }
+    }
+    return peak;
+}
+
+#ifdef USB_AUDIO_DIAG_SINE
+// 1kHz @ 48kHz：一个周期 48 点，幅度 8192（16bit 满幅 32767 的 1/4，约 -12dBFS）
+static const int16_t diag_sine_1k[48] = {
+         0,   1069,   2120,   3135,   4096,   4987,   5793,   6499,   7094,   7568,   7913,   8122,
+      8192,   8122,   7913,   7568,   7094,   6499,   5793,   4987,   4096,   3135,   2120,   1069,
+         0,  -1069,  -2120,  -3135,  -4096,  -4987,  -5793,  -6499,  -7094,  -7568,  -7913,  -8122,
+     -8192,  -8122,  -7913,  -7568,  -7094,  -6499,  -5793,  -4987,  -4096,  -3135,  -2120,  -1069,
+};
+static uint32_t diag_sine_idx;
+
+static void diag_fill_sine(uint8_t *buf, uint32_t len)
+{
+    // 播放 codec 流是 2 声道交织；24bit 播放（sample_size_play == 4）的格式是右对齐的 int32（见上面 "Convert to 24-bit sample"）
+    if (sample_size_play == 4) {
+        int32_t *p = (int32_t *)buf;
+        uint32_t frames = len / (4 * 2);
+        for (uint32_t i = 0; i < frames; i++) {
+            int32_t s = (int32_t)diag_sine_1k[diag_sine_idx] << 8;
+            p[2 * i] = s;
+            p[2 * i + 1] = s;
+            diag_sine_idx = (diag_sine_idx + 1) % ARRAY_SIZE(diag_sine_1k);
+        }
+    } else if (sample_size_play == 2) {
+        int16_t *p = (int16_t *)buf;
+        uint32_t frames = len / (2 * 2);
+        for (uint32_t i = 0; i < frames; i++) {
+            int16_t s = diag_sine_1k[diag_sine_idx];
+            p[2 * i] = s;
+            p[2 * i + 1] = s;
+            diag_sine_idx = (diag_sine_idx + 1) % ARRAY_SIZE(diag_sine_1k);
+        }
+    }
+}
+#endif
+
+static void usb_audio_diag_play(uint8_t *buf, uint32_t len)
+{
+    int32_t peak = 0;
+
+#ifdef USB_AUDIO_DIAG_SINE
+    diag_fill_sine(buf, len);
+#endif
+    if (sample_size_play == 4) {
+        peak = diag_peak32((const int32_t *)buf, len / 4);
+    } else if (sample_size_play == 2) {
+        peak = diag_peak16((const int16_t *)buf, len / 2);
+    }
+    diag_cur.play_cb++;
+    if (peak > diag_cur.play_peak) {
+        diag_cur.play_peak = peak;
+    }
+}
+
+static void usb_audio_diag_recv(const uint8_t *data, uint32_t size)
+{
+    int32_t peak = -1;
+
+    if (data == NULL || size == 0) {
+        return;
+    }
+    if (sample_size_recv == 2 && ((uint32_t)data & 0x1) == 0) {
+        peak = diag_peak16((const int16_t *)data, size / 2);
+    }
+    diag_cur.recv_pkt++;
+    diag_cur.recv_bytes += size;
+    if (peak > diag_cur.recv_peak) {
+        diag_cur.recv_peak = peak;
+    }
+}
+
+static void usb_audio_diag_report(void)
+{
+    struct USB_AUDIO_DIAG_T d;
+    uint32_t now;
+    uint32_t lock;
+
+    now = hal_sys_timer_get();
+    if (now - diag_last_time < MS_TO_TICKS(1000)) {
+        return;
+    }
+    diag_last_time = now;
+
+    lock = int_lock();
+    d = diag_cur;
+    memset(&diag_cur, 0, sizeof(diag_cur));
+    int_unlock(lock);
+
+    if (d.play_cb == 0 && d.recv_pkt == 0 && d.cap_cb == 0 && d.send_pkt == 0) {
+        return;
+    }
+    ANC_USB_TRACE(7, "DIAG play: cb=%u inv=%u peak=%d fs=%d | recv: pkt=%u bytes=%u peak16=%d",
+        d.play_cb, d.play_inv, d.play_peak, (sample_size_play == 4) ? 8388607 : 32767,
+        d.recv_pkt, d.recv_bytes, d.recv_peak);
+    ANC_USB_TRACE(4, "DIAG cap: cb=%u bytes=%u | send: pkt=%u bytes=%u",
+        d.cap_cb, d.cap_bytes, d.send_pkt, d.send_bytes);
+}
+#endif
+
 static uint32_t last_usb_recv_err_time;
 static uint32_t usb_recv_err_cnt;
 static uint32_t usb_recv_ok_cnt;
@@ -1556,6 +1707,10 @@ static uint32_t usb_audio_data_playback(uint8_t *buf, uint32_t len)
 #endif
             cur_time - usb_time > USB_MAX_XFER_INTERVAL) {
 _invalid_play:
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+        /* 新增：诊断，本次回调无有效 USB 数据，DAC 填 0 */
+        diag_cur.play_inv++;
+#endif
         zero_mem32(buf, len);
         conv_buf = buf;
         // If usb recv is stopped, set usb_recv_rpos to the value of usb_recv_wpos -- avoid playing noise.
@@ -2300,6 +2455,11 @@ _conv_end:
     }
 #endif
 
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+    /* 新增：诊断，统计写给 DAC 的数据峰值；USB_AUDIO_DIAG_SINE 时先替换成 1kHz 正弦 */
+    usb_audio_diag_play(buf, len);
+#endif
+
 #if (VERBOSE_TRACE & (1 << 1))
     {
         int hw_play_pos = af_stream_get_cur_dma_pos(USB_AUD_STREAM_ID, AUD_STREAM_PLAYBACK);
@@ -2338,6 +2498,11 @@ static uint32_t usb_audio_data_capture(uint8_t *buf, uint32_t len)
 
     usb_time = last_usb_send_time;
     cur_time = hal_sys_timer_get();
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+    /* 新增：诊断，codec 录音回调次数/字节数 */
+    diag_cur.cap_cb++;
+    diag_cur.cap_bytes += len;
+#endif
 
 #ifdef APP_USB_AUDIO_SOURCE_SUPPORT
     if (usb_audio_source_cb_list.data_capture_cb) {
@@ -3919,6 +4084,10 @@ static void usb_audio_data_recv_handler(const struct USB_AUDIO_XFER_INFO_T *info
 
     data = info->data;
     size = info->size;
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+    /* 新增：诊断，USB OUT（电脑->耳机）包数/字节数/峰值 */
+    usb_audio_diag_recv(data, size);
+#endif
 
     if (info->cur_compl_err || info->next_xfer_err) {
         if (usb_recv_err_cnt == 0) {
@@ -4190,6 +4359,11 @@ static void usb_audio_data_send_handler(const struct USB_AUDIO_XFER_INFO_T *info
 
     data = info->data;
     size = info->size;
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+    /* 新增：诊断，USB IN（耳机 mic->电脑）包数/字节数 */
+    diag_cur.send_pkt++;
+    diag_cur.send_bytes += size;
+#endif
 
     if (info->cur_compl_err || info->next_xfer_err) {
         if (usb_send_err_cnt == 0) {
@@ -6758,6 +6932,10 @@ void usb_audio_app_loop(void)
     usb_audio_cmd_handler(NULL);
 
     usb_audio_eq_loop();
+#if defined(USER_PROGRAM) && defined(USB_AUDIO_DIAG)
+    /* 新增：诊断，每秒打印一次统计 */
+    usb_audio_diag_report();
+#endif
 
 #ifndef RTOS
     extern void af_thread(void const *argument);

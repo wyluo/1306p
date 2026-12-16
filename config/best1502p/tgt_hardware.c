@@ -187,7 +187,15 @@ const CODEC_DAC_VOL_T codec_dac_hfp_vol[TGT_VOLUME_LEVEL_QTY] = {
 
 #define CFG_HW_AUD_INPUT_PATH_DC_CALIB      (CFG_ADC_DC_CALIB_MIC_DEV | VMIC_MAP_CFG)
 
+#if defined(USER_PROGRAM) && defined(BTUSB_AUDIO_MODE)
+/* 修改：USB 上行（mic）是 2 声道（未设 USB_AUDIO_SEND_CHAN，CHAN_NUM_SEND=CHAN_NUM_CAPTURE=2，libusbdev_ble_anc.a
+   的描述符也是 2ch），录音通路必须给 2 个 mic 通道，否则 hal_codec_setup_stream ASSERT
+   "Invalid capture stream chan cfg: mic_map=0x1 adc_map=0x1 num=2"。
+   CH0/CH1 = 左/右 FF mic（FREEMAN_ENABLED_STERO 下，见 tgt_hardware.h ANC_FF_MIC_CH_L/R） */
+#define CFG_HW_AUD_INPUT_PATH_USBAUDIO      (AUD_CHANNEL_MAP_CH0 | AUD_CHANNEL_MAP_CH1 | VMIC_MAP_CFG)
+#else
 #define CFG_HW_AUD_INPUT_PATH_USBAUDIO      (AUD_CHANNEL_MAP_CH0 | VMIC_MAP_CFG)
+#endif
 
 const struct AUD_IO_PATH_CFG_T cfg_audio_input_path_cfg[CFG_HW_AUD_INPUT_PATH_NUM] = {
 #if defined(SPEECH_TX_AEC_CODEC_REF)

@@ -1210,8 +1210,21 @@ void media_PlayAudio_single_play(AUD_ID_ENUM id,uint8_t device_id)
 }
 #endif
 
+#if defined(USER_PROGRAM) && defined(BTUSB_AUDIO_MODE)
+extern "C" bool app_usbaudio_mode_on(void);
+#endif
+
 void media_PlayAudio(AUD_ID_ENUM id,uint8_t device_id)
 {
+#if defined(USER_PROGRAM) && defined(BTUSB_AUDIO_MODE)
+    /* 新增：USB audio 模式下 app_init 提前 goto exit，没有走 app_audio_open() -> app_prompt_list_init()，
+       app_prompt_list 为 NULL，再往下 list_find ASSERT；codec 也由 USB audio 占用，不能播提示音。
+       （例：充电器中断 -> app_battery_handle_process_charging -> FULL_CHARGING -> 这里） */
+    if (app_usbaudio_mode_on()) {
+        AUDIO_BT_TRACE(1, "%s: skip prompt %d in usb audio mode", __func__, id);
+        return;
+    }
+#endif
 #ifdef BESUI_COMM_EN
     if(uictl.poweroff_start_flag)
     {

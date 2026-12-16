@@ -76,7 +76,7 @@ A second target is **best1502p**: the M50xNC wired USB-C headphone, worked on in
 - sdk的代码区域有非bes官方的增删改查，用USER_PROGREM宏包含
 - sdk的代码区域有bes官方的增删改查，用SDK_PROGREM宏包含
 - 两个宏在 `config/best1503/target.mk` 中定义（`USER_PROGREM ?= 1` / `SDK_PROGREM ?= 1` → `-D`），编译时传 `USER_PROGREM=0` 或 `SDK_PROGREM=0` 可关掉对应改动，回到 BES 原版。
-- **best1502p 拼写不同**：`config/best1502p/target.mk` 定义的是 `USER_PROGRAM` / `SDK_PROGRAM`（用法相同，传 `USER_PROGRAM=0` 关掉）。给 1502p 写的改动用 `USER_PROGRAM`：目前 `apps/main/apps.cpp`、`services/norflash_api/norflash_api.cpp`、`bthost_generic/apps/bta_apps/earbuds/src/app_ibrt_keyboard.cpp` 里的都是这个拼写，在 best1503 上不生效；反之 `USER_PROGREM` 包的改动在 1502p 上不生效。
+- **best1502p 拼写不同**：`config/best1502p/target.mk` 定义的是 `USER_PROGRAM` / `SDK_PROGRAM`（用法相同，传 `USER_PROGRAM=0` 关掉）。给 1502p 写的改动用 `USER_PROGRAM`：目前 `apps/main/apps.cpp`、`services/norflash_api/norflash_api.cpp`、`services/audio_bt/app_media_player.cpp`、`tests/anc_usb/anc_usb_app.c`、`tests/anc_usb/usb_audio_app.c`、`apps/usbaudio/Makefile`、`config/best1502p/tgt_hardware.c`、`bthost_generic/apps/bta_apps/earbuds/src/app_ibrt_keyboard.cpp` 里的都是这个拼写，在 best1503 上不生效；反之 `USER_PROGREM` 包的改动在 1502p 上不生效。
 - 只对 `T=best1503`（`USER_PROGREM`）/ `T=best1502p`（`USER_PROGRAM`）生效：`prod_test/ota_copy` 等其他 target 不读这些 target.mk，宏未定义。共享代码若也被这些 target 编译，包起来的改动在那边不会生效。
 - 写法（以 USER_PROGREM 为例，SDK_PROGREM 同理），保留原代码便于对比和回退：
   ```c
@@ -112,12 +112,15 @@ The product is a wired headphone with ANC. It is powered from USB (USB-C, bus po
 - `bash build_best1502p.sh`. The file has no exec bit, so `./build_best1502p.sh` fails. Its `clean` and `lst` work the same way as for best1503. Output goes to `out/best1502p/best1502p.{bin,map}`.
 - For `best1502p`, `tools/com_sdk/build_cust_cmd.sh` uses `HEADSET_CFG` (`IBRT=0 IBRT_UI=0`, TWS off) instead of `TWS_CFG`, and adds `$USB_AUDIO_CFG`. Other chips are unchanged.
   - The default is UAC1: `BTUSB_AUDIO_MODE=1 USB_AUDIO_APP=1`. That gives full speed, 48k/16bit, linked against `lib/bes/best1502p/libusbdev_ble_anc.a`. This builds and is only for bringing up the USB path.
+  - Temporary diagnostics (`USER_PROGRAM`, `apps/usbaudio/Makefile` → `tests/anc_usb/usb_audio_app.c`, off by default): `USB_AUDIO_DIAG=1 bash build_best1502p.sh` prints `DIAG play:` / `DIAG cap:` once a second (callback counts, bytes, peaks of USB data and of the DAC buffer). `USB_AUDIO_DIAG_SINE=1` also replaces the DAC data with a 1 kHz -12 dBFS sine while the playback stream runs, to test DAC → HP hardware without host data. Make reads these from the environment.
   - `USB_AUDIO_UAC2_BUILD=1 bash build_best1502p.sh` selects UAC2: `USB_HIGH_SPEED=1 USB_AUDIO_UAC2=1 USB_AUDIO_DYN_CFG=1`, 16/24/32 bit. **The link fails** until BES delivers `lib/bes/best1502p/libusbdev_dyn_uac2_ble_anc.a`.
 
 **Boot path**
 1. `app_init()` (`apps/main/apps.cpp`) calls `app_battery_open()`. best1502p sets `CHARGER_PLUGINOUT_RESET=0`, so booting with USB plugged in returns `APP_BATTERY_OPEN_MODE_CHARGING_PWRON`, not `CHARGING`.
 2. The `USER_PROGRAM` blocks set `pwron_case = APP_POWERON_CASE_CHARGING` and `goto exit`. The stock SDK never assigns that value, so without the patch USB mode is never entered.
 3. `exit:` calls `app_usbaudio_entry()`, then `btusbaudio_entry()`, then `anc_usb_open()` (`apps/usbaudio/usbaudio_entry.c`). That loops forever on `usb_audio_app_loop()` / `anc_usb_app_loop()`. BT is never started.
+4. Because `app_init` jumps to `exit:` early, nothing after `app_battery_open()` runs: no `af_open()` second call is allowed (it asserts), and `app_audio_open()` / `app_prompt_list_init()` never run, so any `media_PlayAudio()` would hit a NULL prompt list. The `USER_PROGRAM` blocks set `app_usbaudio_mode = true` **before** `btusbaudio_entry()` (stock code set it after a call that never returns, so `app_usbaudio_mode_on()` was always false) and make `media_PlayAudio()` return in USB mode. The battery module (`app_battery.cpp`) then skips voltage handling in USB mode.
+5. The USB capture path is `CFG_HW_AUD_INPUT_PATH_USBAUDIO` in `config/best1502p/tgt_hardware.c`. The lib's mic is 2 ch, so it must have 2 mics: the `USER_PROGRAM` block uses CH0|CH1 (FF L/R, shared with ANC FF). BES's 1-mic default asserts in `hal_codec_setup_stream`.
 
 **Code map**
 - `platform/drivers/usb/usb_dev/`:
@@ -138,5 +141,7 @@ The product is a wired headphone with ANC. It is powered from USB (USB-C, bus po
 - `USB_AUDIO_APP=1` with `BTUSB_AUDIO_MODE=1` turns on `FLASH_API_SIMPLE` (`services/norflash_api/Makefile`). That leaves `_norflash_api_exec_flush_hook` unused, which `-Werror` rejects; the `USER_PROGRAM` block in `norflash_api.cpp` marks it `POSSIBLY_UNUSED`.
 
 **Open items**
-- Keys do nothing in USB mode: `app_usb_key()` in `apps.cpp` only logs. VOL+/VOL- should go to HID volume, and the function key should switch ANC mode.
+- Keys in USB mode: `app_usb_key()` in `apps.cpp`. A PWR **click** toggles ANC on/off (`USER_PROGRAM`). It goes through `anc_usb_app_key()`, then `anc_click_on_off()` in `tests/anc_usb/anc_usb_app.c`, whose click is changed from "next coef set" to on/off. Off means fade-out, then `anc_full_close()` after `ANC_SHUTDOWN_TIMEOUT_MS` (5 s). Still to do: VOL+/VOL- to HID volume, and ANC mode switching per spec.
 - UAC2 hi-res is waiting on the BES lib, including 88.2k.
+- USB mic (IN) path is broken when the host opens it (`uaud_setitf: itf=1 alt=1`). The log shows `send: Error: rpos=X goes beyond wpos=X` with wpos frozen: the codec capture callback stops feeding the send buffer. After 10 conflicts `record_conflict()` queues `AUDIO_CMD_RESET_CODEC`, which stops and restarts **both** codec streams, so playback drops out about every 0.3 s while the mic is open. Not solved yet. Capture shares ADC CH0/CH1 with ANC FF, but that is **not** the cause: the errors stay with ANC fully closed (`ANC CLOSE => NULL`), and go away when the mic is disabled in Windows (2026-12-16 board test).
+- No sound on the dev board's HP jack, while the playback stream runs with no errors, no codec mute, vol 16 (0 dB) and sw gain 1.0. Use the `USB_AUDIO_DIAG*` builds to tell host data / firmware / hardware apart.

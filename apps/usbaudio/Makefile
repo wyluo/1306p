@@ -132,6 +132,17 @@ ifeq ($(SW_CAPTURE_RESAMPLE),1)
 ANC_USB_CFG_FLAGS += -DSW_CAPTURE_RESAMPLE
 endif
 
+# 新增：临时诊断开关（只编进 usb_audio_app.o，见 tests/anc_usb/usb_audio_app.c 里的 USB_AUDIO_DIAG）
+#   USB_AUDIO_DIAG=1      每秒打印播放/录音数据统计
+#   USB_AUDIO_DIAG_SINE=1 同上，并且播放时 DAC 输出 1kHz 正弦（测 HP 硬件）
+ifeq ($(USER_PROGRAM),1)
+ifeq ($(USB_AUDIO_DIAG_SINE),1)
+CFLAGS_usb_audio_app.o += -DUSB_AUDIO_DIAG -DUSB_AUDIO_DIAG_SINE
+else ifeq ($(USB_AUDIO_DIAG),1)
+CFLAGS_usb_audio_app.o += -DUSB_AUDIO_DIAG
+endif
+endif
+
 CFLAGS_usbaudio_entry.o += $(ANC_USB_CFG_FLAGS)
 CFLAGS_usb_audio_app.o += $(ANC_USB_CFG_FLAGS)
 CFLAGS_anc_usb_app.o += $(ANC_USB_CFG_FLAGS)

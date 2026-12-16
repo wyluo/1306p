@@ -635,7 +635,19 @@ void anc_click_on_off(void)
         }
 #endif
     } else if (event == HAL_KEY_EVENT_CLICK) {
+#ifdef USER_PROGRAM
+        /* 修改：单击只做 ANC 开/关切换。原逻辑单击是切到下一组系数，best1502p ANC_COEF_NUM=10，
+           要按 10 次才轮到 OFF。打开时用关之前那组系数（cur_coef_index）。双击/三击仍是切系数。 */
+        if (anc_ctrl_sm == ANC_CTRL_SM_OFF) {
+            anc_ctrl_sm = ANC_CTRL_SM_COEF_0 + cur_coef_index;
+        } else {
+            anc_ctrl_sm = ANC_CTRL_SM_OFF;
+        }
+        ANC_USB_TRACE(1,"[ANC KEY PROC] click on/off: anc_ctrl_sm=%d", anc_ctrl_sm);
+        state_update = ANC_STATE_UPDATE_COEF;
+#else
         click_cnt = 1;
+#endif
     } if (event == HAL_KEY_EVENT_DOUBLECLICK) {
         click_cnt = 2;
     } if (event == HAL_KEY_EVENT_TRIPLECLICK) {

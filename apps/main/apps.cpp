@@ -1735,8 +1735,17 @@ static bool app_usbaudio_mode = false;
 extern "C" void btusbaudio_entry(void);
 void app_usbaudio_entry(void)
 {
+#ifdef USER_PROGRAM
+    /* 修改：btusbaudio_entry() -> anc_usb_open() 里是 while(1)，不会返回，原来写在后面的
+       app_usbaudio_mode = true 永远执行不到，app_usbaudio_mode_on() 一直是 false，
+       app_battery.cpp 里 USB 模式下跳过电池处理的保护失效 -> 充满电时 media_PlayAudio()
+       访问未初始化的 app_prompt_list，list_find ASSERT。先置标志再进 USB 主循环。 */
+    app_usbaudio_mode = true ;
+    btusbaudio_entry();
+#else
     btusbaudio_entry();
     app_usbaudio_mode = true ;
+#endif
 }
 
 bool app_usbaudio_mode_on(void)
@@ -1744,16 +1753,31 @@ bool app_usbaudio_mode_on(void)
     return app_usbaudio_mode;
 }
 
+#if defined(USER_PROGRAM) && defined(ANC_APP)
+#include "anc_usb_app.h"
+#endif
+
 void app_usb_key(APP_KEY_STATUS *status, void *param)
 {
     MAIN_TRACE(3,"%s %d,%d",__func__, status->code, status->event);
 
+#if defined(USER_PROGRAM) && defined(ANC_APP)
+    /* 新增：USB 模式下 PWR 单击 -> ANC 开/关。只登记按键事件（anc_usb_app_key 内部加锁），
+       实际开关在 USB 主循环 anc_usb_app_loop() -> anc_click_on_off() 里执行 */
+    if (status->code == APP_KEY_CODE_PWR && status->event == APP_KEY_EVENT_CLICK) {
+        anc_usb_app_key(HAL_KEY_CODE_PWR, HAL_KEY_EVENT_CLICK);
+    }
+#endif
 }
 
 const APP_KEY_HANDLE  app_usb_handle_cfg[] = {
     {{APP_KEY_CODE_FN1,APP_KEY_EVENT_UP},"USB HID FN1 UP key",app_usb_key, NULL},
     {{APP_KEY_CODE_FN2,APP_KEY_EVENT_UP},"USB HID FN2 UP key",app_usb_key, NULL},
     {{APP_KEY_CODE_PWR,APP_KEY_EVENT_UP},"USB HID PWR UP key",app_usb_key, NULL},
+#if defined(USER_PROGRAM) && defined(ANC_APP)
+    /* 新增：PWR 单击 = ANC 开/关 */
+    {{APP_KEY_CODE_PWR,APP_KEY_EVENT_CLICK},"USB ANC on/off key",app_usb_key, NULL},
+#endif
 };
 
 void app_usb_key_init(void)
@@ -2971,7 +2995,11 @@ exit:
 #if defined(BTUSB_AUDIO_MODE)
     if(pwron_case == APP_POWERON_CASE_CHARGING) {
         app_wdt_close();
+#ifndef USER_PROGRAM
+        /* 删除：app_init 前面（#ifndef ohos_build 处）已经 af_open()，再调一次会在 af_open 里
+           ASSERT "[af_open] ERROR: id = 0, stream = 0" */
         af_open();
+#endif
         app_key_handle_clear();
         app_usb_key_init();
         app_usbaudio_entry();
