@@ -178,6 +178,10 @@ void app_ibrt_normal_ui_handle_key_v2(bt_bdaddr_t *remote, APP_KEY_STATUS *statu
                 EARBUDS_TRACE(0,"double kill,enter freeman mode");
                 //app_ibrt_if_init_open_box_state_for_evb();
                 bta_tws_enable_freeman_mode(true);
+#ifdef USER_PROGREM
+                /* 新增：已在 freeman 时上句是空操作，不会进配对；这里主动进配对，已连手机不断开 */
+                bta_tws_enable_pairing_mode(true);
+#endif
 #ifdef GFPS_ENABLED
                 app_enter_fastpairing_mode();
 #endif
