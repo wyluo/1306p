@@ -225,6 +225,29 @@ extern const struct HAL_IOMUX_PIN_FUNCTION_MAP app_detect_ntc_control_charge_ena
 #endif
 #endif //#ifdef BESUI_TWS_EN
 
+#ifdef USER_PROGRAM
+// M50xNC USB identity (customer): name ATH-M50xNC-USB, VID 0x0909, PID 0x007A.
+// Read by platform/drivers/usb/usb_dev/cfg/usb_dev_desc.c (open source part,
+// not in libusbdev). A make var USB_AUDIO_VENDOR_ID / USB_AUDIO_PRODUCT_ID
+// still overrides these via -D in platform/drivers/usb/usb_dev/Makefile.
+// The fixed PID replaces BES's PID that changed with UAC1/UAC2 and bit depth.
+#ifndef USB_AUDIO_VENDOR_ID
+#define USB_AUDIO_VENDOR_ID                 0x0909
+#endif
+#ifndef USB_AUDIO_PRODUCT_ID
+#define USB_AUDIO_PRODUCT_ID                0x007A
+#endif
+#ifndef USB_AUDIO_STR_DESC_PRODUCT
+#define USB_AUDIO_STR_DESC_PRODUCT \
+    { \
+        2 + 14 * 2,                     /* bLength */ \
+        STRING_DESCRIPTOR,              /* bDescriptorType 0x03 */ \
+        'A',0,'T',0,'H',0,'-',0,'M',0,'5',0,'0',0, \
+        'x',0,'N',0,'C',0,'-',0,'U',0,'S',0,'B',0, /* iProduct - ATH-M50xNC-USB */ \
+    }
+#endif
+#endif // USER_PROGRAM
+
 #ifdef __cplusplus
 }
 #endif

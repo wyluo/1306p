@@ -76,7 +76,7 @@ A second target is **best1502p**: the M50xNC wired USB-C headphone, worked on in
 - sdk的代码区域有非bes官方的增删改查，用USER_PROGREM宏包含
 - sdk的代码区域有bes官方的增删改查，用SDK_PROGREM宏包含
 - 两个宏在 `config/best1503/target.mk` 中定义（`USER_PROGREM ?= 1` / `SDK_PROGREM ?= 1` → `-D`），编译时传 `USER_PROGREM=0` 或 `SDK_PROGREM=0` 可关掉对应改动，回到 BES 原版。
-- **best1502p 拼写不同**：`config/best1502p/target.mk` 定义的是 `USER_PROGRAM` / `SDK_PROGRAM`（用法相同，传 `USER_PROGRAM=0` 关掉）。给 1502p 写的改动用 `USER_PROGRAM`：目前 `apps/main/apps.cpp`、`services/norflash_api/norflash_api.cpp`、`services/audio_bt/app_media_player.cpp`、`tests/anc_usb/anc_usb_app.c`、`tests/anc_usb/usb_audio_app.c`、`apps/usbaudio/Makefile`、`config/best1502p/tgt_hardware.c`、`bthost_generic/apps/bta_apps/earbuds/src/app_ibrt_keyboard.cpp` 里的都是这个拼写，在 best1503 上不生效；反之 `USER_PROGREM` 包的改动在 1502p 上不生效。
+- **best1502p 拼写不同**：`config/best1502p/target.mk` 定义的是 `USER_PROGRAM` / `SDK_PROGRAM`（用法相同，传 `USER_PROGRAM=0` 关掉）。给 1502p 写的改动用 `USER_PROGRAM`：目前 `apps/main/apps.cpp`、`services/norflash_api/norflash_api.cpp`、`services/audio_bt/app_media_player.cpp`、`tests/anc_usb/anc_usb_app.c`、`tests/anc_usb/usb_audio_app.c`、`apps/usbaudio/Makefile`、`config/best1502p/tgt_hardware.c`、`config/best1502p/tgt_hardware.h`、`bthost_generic/apps/bta_apps/earbuds/src/app_ibrt_keyboard.cpp` 里的都是这个拼写，在 best1503 上不生效；反之 `USER_PROGREM` 包的改动在 1502p 上不生效。
 - 只对 `T=best1503`（`USER_PROGREM`）/ `T=best1502p`（`USER_PROGRAM`）生效：`prod_test/ota_copy` 等其他 target 不读这些 target.mk，宏未定义。共享代码若也被这些 target 编译，包起来的改动在那边不会生效。
 - 写法（以 USER_PROGREM 为例，SDK_PROGREM 同理），保留原代码便于对比和回退：
   ```c
@@ -126,7 +126,7 @@ The product is a wired headphone with ANC. It is powered from USB (USB-C, bus po
 **Code map**
 - `platform/drivers/usb/usb_dev/`:
   - `usb_audio.c` / `usb_audio_sync.c` hold the UAC descriptors, endpoints and sync. They are **closed source** and ship only in `lib/bes/best1502p/**/libusbdev*.a`.
-  - `cfg/usb_dev_desc.c` holds VID/PID and the string descriptors. The defaults are VID `0xBE57` and product "Best Audio"; they must be changed to the customer's.
+  - `cfg/usb_dev_desc.c` holds VID/PID and the string descriptors (open source, built from source, not in libusbdev). BES's defaults are VID `0xBE57`, product "Best Audio", manufacturer "bestechnic", and a PID that changes with UAC1/UAC2 and bit depth. The customer's identity is set by the `USER_PROGRAM` block at the end of `config/best1502p/tgt_hardware.h`: product "ATH-M50xNC-USB", VID `0x0909`, PID `0x007A`, fixed for every build. Manufacturer and serial strings are still BES's. The make vars `USB_AUDIO_VENDOR_ID` / `USB_AUDIO_PRODUCT_ID` override the header.
   - `uaud_cfg_flags.mk` maps the `USB_AUDIO_<rate>` / `USB_AUDIO_<n>BIT` flags.
 - `tests/anc_usb/usb_audio_app.c` (open source, about 6.8k lines) is the app layer. It handles rate and bit-depth switching (UAC2 branches included), codec streams, `PLL_TUNE_SAMPLE_RATE` sync to host SOF, volume and HID. `apps/usbaudio/Makefile` compiles it into the BT app.
 - In USB mode, ANC runs through `tests/anc_usb/anc_usb_app.c`, **not** the `apps/anc` mode state machine.
