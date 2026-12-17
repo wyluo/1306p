@@ -246,7 +246,7 @@ void app_battery_irqhandler(uint16_t irq_val, HAL_GPADC_MV_T volt)
     uint8_t i;
     uint32_t meanBattVolt = 0;
     HAL_GPADC_MV_T vbat = volt;
-    BATTERY_TRACE(2,"%s %d",__func__, vbat);
+    // BATTERY_TRACE(2,"%s %d",__func__, vbat);
     if ((vbat == HAL_GPADC_BAD_VALUE) || ((vbat * app_vbat_volt_div) <= APP_BATTERY_ERR_MV))
     {
         app_battery_measure.cb(APP_BATTERY_STATUS_INVALID, vbat);
